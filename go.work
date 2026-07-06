@@ -1,4 +1,4 @@
-go 1.25
+go 1.26
 
 use (
 	./2023/day01
@@ -33,6 +33,10 @@ use (
 	./2025/day08
 	./2025/day09
 	./2025/day10
+)
+
+use (
+	./flipflop26/demo
 )
 
 use (
