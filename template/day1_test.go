@@ -37,4 +37,15 @@ func TestDay1(t *testing.T) {
 			t.Fatalf("ERROR: expected %d actual %d\n", expected, actual)
 		}
 	})
+
+	t.Run("part 3", func(t *testing.T) {
+		input := bytes.NewBufferString(part1Test)
+
+		expected := -1
+		actual := day1.Part3(input)
+
+		if expected != actual {
+			t.Fatalf("ERROR: expected %d actual %d\n", expected, actual)
+		}
+	})
 }

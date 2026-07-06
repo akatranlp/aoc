@@ -37,6 +37,7 @@ use (
 
 use (
 	./flipflop26/demo
+	./flipflop26/day01
 )
 
 use (
