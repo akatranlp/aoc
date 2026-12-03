@@ -36,10 +36,24 @@ use (
 )
 
 use (
-	./flipflop26/demo
 	./flipflop26/day01
+	./flipflop26/day02
+	./flipflop26/day03
+	./flipflop26/day04
+	./flipflop26/day05
+	./flipflop26/day06
+	./flipflop26/day07
+	./flipflop26/day08
+	./flipflop26/day09
+	./flipflop26/day10
+	./flipflop26/day11
+	./flipflop26/day12
+	./flipflop26/demo
 )
 
 use (
+	./2026/day01
+	./2026/day02
+	./2026/day03
 	./lib
 )

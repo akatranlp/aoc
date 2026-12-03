@@ -1,8 +1,12 @@
 package utils
 
 import (
-	"golang.org/x/exp/constraints"
+	"aoc/lib/its"
+	"slices"
 	"strconv"
+	"strings"
+
+	"golang.org/x/exp/constraints"
 )
 
 type Number interface {
@@ -27,3 +31,7 @@ func Mod[T constraints.Integer](v, mod T) T {
 func MapStrToInt(s string) int { return Must(strconv.Atoi(s)) }
 func IsDigit(c byte) bool      { return c >= '0' && c <= '9' }
 func MapByteToInt(c byte) int  { return int(c - '0') }
+
+func TrimLines(s string) string {
+	return strings.Join(slices.Collect(its.Map(strings.Lines(s), strings.TrimSpace)), "\n")
+}
