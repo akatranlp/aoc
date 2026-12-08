@@ -37,7 +37,7 @@ const (
 
 type Operand interface {
 	Kind() OperandKind
-	Exec(*[]int)
+	Exec([]int) []int
 }
 
 type BaseOperand struct {
@@ -70,18 +70,20 @@ func DigitsToNum(nums []int) int {
 }
 
 func (o BaseOperand) Kind() OperandKind { return o.kind }
-func (o BaseOperand) Exec(digits *[]int) {
+func (o BaseOperand) Exec(digits []int) []int {
 	switch o.kind {
 	case OperandKindBksp:
-		if len(*digits) == 1 {
-			(*digits)[0] = 0
+		if len(digits) == 1 {
+			return []int{0}
 		} else {
-			(*digits) = (*digits)[0 : len(*digits)-1]
+			res := make([]int, len(digits)-1)
+			copy(res, digits)
+			return res
 		}
 	case OperandKindOct:
-		num := DigitsToNum(*digits)
+		num := DigitsToNum(digits)
 		octSrc := strconv.FormatInt(int64(num), 8)
-		*digits = NumToDigits(utils.MapStrToInt(octSrc))
+		return NumToDigits(utils.MapStrToInt(octSrc))
 	default:
 		panic("Exec not defined")
 	}
@@ -96,11 +98,13 @@ type OperandDigit struct {
 	Digit int
 }
 
-func (o OperandDigit) Exec(digits *[]int) {
-	if len(*digits) == 1 && (*digits)[0] == 0 {
-		(*digits)[0] = o.Digit
+func (o OperandDigit) Exec(digits []int) []int {
+	if len(digits) == 1 && digits[0] == 0 {
+		return []int{o.Digit}
 	} else {
-		*digits = append(*digits, o.Digit)
+		res := make([]int, len(digits))
+		copy(res, digits)
+		return append(res, o.Digit)
 	}
 }
 
@@ -118,15 +122,15 @@ func NewBinOpOperand(digit int, kind BinOpKind) Operand {
 	return OperandBinOp{NewOperand(OperandKindBinOp), digit, kind}
 }
 
-func (o OperandBinOp) Exec(digits *[]int) {
-	num := DigitsToNum(*digits)
+func (o OperandBinOp) Exec(digits []int) []int {
+	num := DigitsToNum(digits)
 	switch o.BinOp {
 	case BinOpKindMul:
 		num = num * o.Digit
 	case BinOpKindDiv:
 		num = num / o.Digit
 	}
-	*digits = NumToDigits(num)
+	return NumToDigits(num)
 }
 
 type OperandReplace struct {
@@ -139,12 +143,16 @@ func NewReplaceOperand(src, dst int) Operand {
 	return OperandReplace{NewOperand(OperandKindReplace), src, dst}
 }
 
-func (o OperandReplace) Exec(digits *[]int) {
-	for i, d := range *digits {
+func (o OperandReplace) Exec(digits []int) []int {
+	res := make([]int, len(digits))
+	for i, d := range digits {
 		if d == o.DigitSrc {
-			(*digits)[i] = o.DigitDst
+			res[i] = o.DigitDst
+		} else {
+			res[i] = d
 		}
 	}
+	return res
 }
 
 type Game struct {
@@ -155,7 +163,7 @@ type Game struct {
 func (g *Game) Exec() int {
 	for i, op := range g.ops {
 		fmt.Printf("%d: %+v, %+v", i, op, g.digits)
-		op.Exec(&g.digits)
+		g.digits = op.Exec(g.digits)
 		fmt.Printf(" => %+v\n", g.digits)
 	}
 	return DigitsToNum(g.digits)
