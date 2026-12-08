@@ -219,7 +219,59 @@ func (*Day05) Part1(r io.Reader) int {
 	return res
 }
 
+func RecExec(digits []int, ops []Operand, visited aocSlices.Set[int]) {
+	var count int
+	for _, op := range ops {
+		newDigits := op.Exec(digits)
+		if len(newDigits) > 4 {
+			newDigits = digits
+		}
+		if slices.Equal(newDigits, digits) {
+			continue
+		}
+		num := DigitsToNum(newDigits)
+		if visited.Has(num) {
+			continue
+		}
+		visited.Set(num)
+		RecExec(newDigits, ops, visited)
+		count++
+	}
+	if count == 0 {
+		return
+	}
+}
+
 func (*Day05) Part2(r io.Reader) int {
-	fmt.Println("Part2 not implemented")
-	return -1
+	data := strings.TrimSpace(string(utils.Must(io.ReadAll(r))))
+	matches := matcher.FindAllStringSubmatch(data, -1)
+	buttons := slices.Collect(its.Map(slices.Values(matches), func(s []string) string { return s[1] }))
+	var ops []Operand
+
+	for _, button := range buttons {
+		if button == "oct" {
+			ops = append(ops, NewOperand(OperandKindOct))
+		} else if button == "bksp" {
+			ops = append(ops, NewOperand(OperandKindBksp))
+		} else if strings.HasPrefix(button, "*") {
+			ops = append(ops, NewBinOpOperand(utils.MapByteToInt(button[1]), BinOpKindMul))
+		} else if strings.HasPrefix(button, "/") {
+			ops = append(ops, NewBinOpOperand(utils.MapByteToInt(button[1]), BinOpKindDiv))
+		} else if strings.Contains(button, "->") {
+			ops = append(ops, NewReplaceOperand(utils.MapByteToInt(button[0]), utils.MapByteToInt(button[3])))
+		} else {
+			ops = append(ops, NewDigitOperand(utils.MapByteToInt(button[0])))
+		}
+	}
+
+	resultSet := aocSlices.NewSet[int]()
+
+	RecExec([]int{0}, ops, resultSet)
+
+	var res int
+	for k := range resultSet {
+		res += k
+	}
+
+	return res
 }
