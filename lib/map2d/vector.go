@@ -93,3 +93,10 @@ func (v *Vector2) ScaleMut(n int) *Vector2 {
 	v.Y *= n
 	return v
 }
+
+func (v Vector2) Between(other Vector2) Vector2 {
+	res := v.Add(other)
+	res.X /= 2
+	res.Y /= 2
+	return res
+}
