@@ -3,11 +3,10 @@ package main
 import (
 	"aoc/lib/aoc"
 	"aoc/lib/its"
-	aocSlices "aoc/lib/slices"
+	"aoc/lib/ranges"
 	"aoc/lib/utils"
 	"fmt"
 	"io"
-	"maps"
 	"regexp"
 	"slices"
 )
@@ -50,6 +49,75 @@ func (o Operation) Exec(acc int) int {
 	} else {
 		return o.value - acc
 	}
+}
+
+func (o Operation) ExecRangeReverse(accRange ranges.Range) []ranges.Range {
+	var beforeAccRange ranges.Range
+	if o.opKind == OperationKindAdd {
+		beforeAccRange = ranges.NewRange(accRange.Down-o.value, accRange.Up-o.value)
+	} else {
+		beforeAccRange = ranges.NewRange(o.value-accRange.Down, o.value-accRange.Up)
+	}
+
+	fmt.Printf("%s -> %s\n", beforeAccRange, accRange)
+
+	var res []ranges.Range
+
+	switch o.checkKind {
+	case CheckKindNone:
+		res = []ranges.Range{beforeAccRange}
+	case CheckKindGreater:
+		beforeAccLess := beforeAccRange.SplitRange(o.checkValue)
+		accRangeLess := accRange.SplitRange(o.checkValue)
+
+		fmt.Printf("greater: %s , %s -- %s , %s", beforeAccLess, beforeAccRange, accRangeLess, accRange)
+
+		if beforeAccLess.Valid {
+			res = append(res, beforeAccLess)
+		}
+		if accRange.Valid {
+			res = append(res, accRange)
+		}
+	case CheckKindLess:
+		fmt.Println(o.checkValue)
+		beforeAccLess := beforeAccRange.SplitRange(o.checkValue - 1)
+		accRangeLess := accRange.SplitRange(o.checkValue - 1)
+
+		fmt.Printf("less: %s , %s -- %s , %s", beforeAccLess, beforeAccRange, accRangeLess, accRange)
+
+		if beforeAccRange.Valid {
+			res = append(res, beforeAccRange)
+		}
+		if accRangeLess.Valid {
+			res = append(res, accRangeLess)
+		}
+	}
+	if len(res) == 0 {
+		return res
+		//panic(fmt.Sprintf("how did we end up here, %d, %d, %+v", acc, beforeAcc, o))
+	}
+
+	fmt.Println(res)
+	fmt.Scanln()
+
+	newRes := []ranges.Range{}
+
+	for i := range res {
+		for j := range newRes {
+			if !res[i].Valid {
+				break
+			}
+			newRes[j].CombineRanges(&res[i])
+		}
+		if res[i].Valid {
+			newRes = append(newRes, res[i])
+		}
+	}
+
+	fmt.Println(newRes)
+	fmt.Scanln()
+
+	return newRes
 }
 
 func (o Operation) ExecReverse(acc int) []int {
@@ -170,24 +238,34 @@ func (*Day11) Part2(r io.Reader) int {
 		}
 	}))
 
-	accs := aocSlices.NewSetWithValues(2026)
+	accs := []ranges.Range{ranges.NewRange(2026, 2026)}
+
 	slices.Reverse(ops)
 	for _, op := range ops {
-		numbers := aocSlices.NewSet[int]()
-		// fmt.Println(accs)
-		for acc := range accs {
-			// fmt.Printf("  %d => ", acc)
-			nums := op.ExecReverse(acc)
-			// fmt.Println(nums)
-			numbers.SetValues(nums...)
+		var numbers []ranges.Range
+		for _, acc := range accs {
+			nums := op.ExecRangeReverse(acc)
+			for _, r := range nums {
+				for _, rn := range numbers {
+					if !r.Valid {
+						break
+					}
+					rn.CombineRanges(&r)
+				}
+				if r.Valid {
+					numbers = append(numbers, r)
+				}
+			}
 		}
 		accs = numbers
-		// fmt.Println(accs)
-		//fmt.Println("====================")
 	}
 
-	nums := slices.Collect(maps.Keys(accs))
-	slices.Sort(nums)
-	fmt.Println(nums)
-	return len(accs)
+	fmt.Println(accs)
+
+	var count int
+	for _, r := range accs {
+		count += utils.Abs(r.Up, r.Down)
+	}
+
+	return count
 }
