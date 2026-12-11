@@ -5,7 +5,6 @@ import (
 	"aoc/lib/its"
 	"aoc/lib/ranges"
 	"aoc/lib/utils"
-	"fmt"
 	"io"
 	"regexp"
 	"slices"
@@ -56,10 +55,8 @@ func (o Operation) ExecRangeReverse(accRange ranges.Range) []ranges.Range {
 	if o.opKind == OperationKindAdd {
 		beforeAccRange = ranges.NewRange(accRange.Down-o.value, accRange.Up-o.value)
 	} else {
-		beforeAccRange = ranges.NewRange(o.value-accRange.Down, o.value-accRange.Up)
+		beforeAccRange = ranges.NewRange(o.value-accRange.Up, o.value-accRange.Down)
 	}
-
-	fmt.Printf("%s -> %s\n", beforeAccRange, accRange)
 
 	var res []ranges.Range
 
@@ -68,9 +65,7 @@ func (o Operation) ExecRangeReverse(accRange ranges.Range) []ranges.Range {
 		res = []ranges.Range{beforeAccRange}
 	case CheckKindGreater:
 		beforeAccLess := beforeAccRange.SplitRange(o.checkValue)
-		accRangeLess := accRange.SplitRange(o.checkValue)
-
-		fmt.Printf("greater: %s , %s -- %s , %s", beforeAccLess, beforeAccRange, accRangeLess, accRange)
+		_ = accRange.SplitRange(o.checkValue)
 
 		if beforeAccLess.Valid {
 			res = append(res, beforeAccLess)
@@ -79,11 +74,8 @@ func (o Operation) ExecRangeReverse(accRange ranges.Range) []ranges.Range {
 			res = append(res, accRange)
 		}
 	case CheckKindLess:
-		fmt.Println(o.checkValue)
-		beforeAccLess := beforeAccRange.SplitRange(o.checkValue - 1)
+		_ = beforeAccRange.SplitRange(o.checkValue - 1)
 		accRangeLess := accRange.SplitRange(o.checkValue - 1)
-
-		fmt.Printf("less: %s , %s -- %s , %s", beforeAccLess, beforeAccRange, accRangeLess, accRange)
 
 		if beforeAccRange.Valid {
 			res = append(res, beforeAccRange)
@@ -97,27 +89,7 @@ func (o Operation) ExecRangeReverse(accRange ranges.Range) []ranges.Range {
 		//panic(fmt.Sprintf("how did we end up here, %d, %d, %+v", acc, beforeAcc, o))
 	}
 
-	fmt.Println(res)
-	fmt.Scanln()
-
-	newRes := []ranges.Range{}
-
-	for i := range res {
-		for j := range newRes {
-			if !res[i].Valid {
-				break
-			}
-			newRes[j].CombineRanges(&res[i])
-		}
-		if res[i].Valid {
-			newRes = append(newRes, res[i])
-		}
-	}
-
-	fmt.Println(newRes)
-	fmt.Scanln()
-
-	return newRes
+	return ranges.MergeRanges(res)
 }
 
 func (o Operation) ExecReverse(acc int) []int {
@@ -245,26 +217,16 @@ func (*Day11) Part2(r io.Reader) int {
 		var numbers []ranges.Range
 		for _, acc := range accs {
 			nums := op.ExecRangeReverse(acc)
-			for _, r := range nums {
-				for _, rn := range numbers {
-					if !r.Valid {
-						break
-					}
-					rn.CombineRanges(&r)
-				}
-				if r.Valid {
-					numbers = append(numbers, r)
-				}
-			}
+			numbers = append(numbers, nums...)
 		}
-		accs = numbers
+		accs = ranges.MergeRanges(numbers)
 	}
-
-	fmt.Println(accs)
 
 	var count int
 	for _, r := range accs {
-		count += utils.Abs(r.Up, r.Down)
+		if r.Valid {
+			count += r.Up - r.Down + 1
+		}
 	}
 
 	return count
